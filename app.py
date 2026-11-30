@@ -12,8 +12,16 @@ STATES = ('Aberto','Em atendimento','Resolvido','Encerrado')
 PRIORITIES = ('Baixa','Média','Alta','Crítica')
 ROLES = ('Solicitante','Técnico','Administrador')
 
+class ClosingConnection(sqlite3.Connection):
+    """Commit or roll back a transaction, then release the database handle."""
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            self.close()
+
 def db():
-    c=sqlite3.connect(DB); c.row_factory=sqlite3.Row; c.execute('PRAGMA foreign_keys=ON'); return c
+    c=sqlite3.connect(DB, factory=ClosingConnection); c.row_factory=sqlite3.Row; c.execute('PRAGMA foreign_keys=ON'); return c
 
 def now(): return datetime.now(timezone.utc).isoformat(timespec='seconds')
 def esc(v): return html.escape(str(v if v is not None else ''),quote=True)

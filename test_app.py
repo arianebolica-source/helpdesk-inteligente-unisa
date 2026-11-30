@@ -44,5 +44,10 @@ with tempfile.TemporaryDirectory() as d:
     req('/ticket/'+tid);s,b,h=post('/ticket/'+tid,action='update',status='Em atendimento',priority='Alta',technician='2');check('Técnico altera status, prioridade e responsável','Status: Aberto → Em atendimento;' in b and 'Rafael Técnico' in b);save('04_atendimento',b)
     post('/ticket/'+tid,action='update',status='Resolvido',priority='Alta',technician='2');s,b,h=post('/ticket/'+tid,action='update',status='Encerrado',priority='Alta',technician='2');check('Ciclo até o encerramento','Status: Resolvido → Encerrado;' in b)
     s,b,h=req('/?q=Sistema+indispon%C3%ADvel&status=Encerrado');check('Busca e filtro combinados','Sistema indisponível' in b and 'Notebook lento' not in b)
-    logout();login('admin@exemplo.test');s,b,h=req('/admin');save('05_administracao',b);s,b,h=post('/admin',action='category',name='Telefonia');check('Administrador cria categoria','Telefonia' in b);s,b,h=post('/admin',action='role',uid='4',role='Técnico');check('Administrador altera perfil',app.db().execute('SELECT role FROM users WHERE id=4').fetchone()[0]=='Técnico');s,b,h=req('/admin',{'action':'category','name':'Sem token'});check('POST sem token CSRF recusado',s==403)
+    logout();login('admin@exemplo.test');s,b,h=req('/admin');save('05_administracao',b);s,b,h=post('/admin',action='category',name='Telefonia');check('Administrador cria categoria','Telefonia' in b);s,b,h=post('/admin',action='role',uid='4',role='Técnico');
+    with app.db() as conn:
+        check('Administrador altera perfil',conn.execute('SELECT role FROM users WHERE id=4').fetchone()[0]=='Técnico')
+    s,b,h=req('/admin',{'action':'category','name':'Sem token'});check('POST sem token CSRF recusado',s==403)
 (out/'resultados.json').write_text(json.dumps({'total':len(checks),'aprovados':len(checks),'casos':checks,'ambiente':'Python WSGI / SQLite, testes de integração diretos, dados fictícios'},ensure_ascii=False,indent=2),encoding='utf8')
+
+print(f'\nRESULTADO FINAL: {len(checks)}/{len(checks)} testes aprovados. OK')
